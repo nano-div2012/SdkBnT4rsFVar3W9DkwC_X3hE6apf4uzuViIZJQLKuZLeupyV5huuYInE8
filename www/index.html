@@ -1,11 +1,946 @@
 <!DOCTYPE html>
-<html>
+<html lang="id" class="dark">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ClariCam - Liquid Glass Engine</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Base Styling */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0A0A0C;
+            color: #ffffff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            user-select: none;
+        }
+
+        /* Glassmorphism Utilities ("Liquid Glass Engine") */
+        .glass-pill {
+            background: rgba(18, 18, 22, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .glass-card {
+            background: linear-gradient(160deg, rgba(38, 30, 14, 0.88) 0%, rgba(16, 16, 20, 0.92) 55%, rgba(10, 10, 12, 0.96) 100%);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        }
+
+        /* Hide Scrollbar for Horizontal Strips */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Simulated Viewfinder Animated Gradient */
+        @keyframes simShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .sim-bg {
+            background: linear-gradient(135deg, #0A0A0C 0%, #241b0a 28%, #101422 58%, #2e2009 84%, #0A0A0C 100%);
+            background-size: 320% 320%;
+            animation: simShift 14s ease infinite;
+        }
+
+        /* Pulsing Gold Ring for Foto Live Mode */
+        @keyframes livePulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(255, 201, 40, 0.65), 0 0 24px rgba(255, 201, 40, 0.35); }
+            70% { box-shadow: 0 0 0 14px rgba(255, 201, 40, 0), 0 0 28px rgba(255, 201, 40, 0.45); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 201, 40, 0), 0 0 24px rgba(255, 201, 40, 0.35); }
+        }
+        .live-pulse {
+            animation: livePulseRing 1.8s infinite;
+        }
+
+        /* Subtle Shutter Flash Animation */
+        @keyframes flashPop {
+            0% { opacity: 0.92; }
+            100% { opacity: 0; }
+        }
+        .shutter-flash {
+            animation: flashPop 0.32s ease-out forwards;
+        }
+    </style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body class="bg-[#0A0A0C] text-white relative w-full h-full overflow-hidden">
+
+    <!-- Hidden Canvas for Snapshot Capture -->
+    <canvas id="capture-canvas" class="hidden"></canvas>
+
+    <!-- ============================================================ -->
+    <!-- 1. SPLASH / INTRO SCREEN (z-50)                              -->
+    <!-- ============================================================ -->
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-[#0A0A0C]/95 backdrop-blur-2xl flex items-center justify-center p-4 transition-opacity duration-500">
+        <!-- Ambient blurred gold glows (non-interactive background layer) -->
+        <div class="pointer-events-none absolute w-72 h-72 rounded-full bg-[#FFC928]/15 blur-3xl -top-10 -left-10 z-0"></div>
+        <div class="pointer-events-none absolute w-72 h-72 rounded-full bg-amber-500/10 blur-3xl -bottom-10 -right-10 z-0"></div>
+
+        <!-- Intro Glass Card -->
+        <div class="glass-card relative z-10 w-full max-w-md rounded-[32px] p-6 sm:p-7 flex flex-col items-center text-center border border-[#FFC928]/35 overflow-hidden">
+            <!-- Glowing Gold Camera / Aperture Icon -->
+            <div class="relative mb-4 flex items-center justify-center">
+                <div class="pointer-events-none absolute w-24 h-24 rounded-full bg-[#FFC928]/25 blur-2xl"></div>
+                <div class="relative w-20 h-20 rounded-[24px] bg-gradient-to-br from-[#2a2210] to-[#111115] border border-[#FFC928]/50 flex items-center justify-center shadow-[0_0_28px_rgba(255,201,40,0.3)]">
+                    <svg class="w-11 h-11 text-[#FFC928]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="14.31" y1="8" x2="20.05" y2="17.94"/>
+                        <line x1="9.69" y1="8" x2="21.17" y2="8"/>
+                        <line x1="7.38" y1="12" x2="13.12" y2="2.06"/>
+                        <line x1="9.69" y1="16" x2="3.95" y2="6.06"/>
+                        <line x1="14.31" y1="16" x2="2.83" y2="16"/>
+                        <line x1="16.62" y1="12" x2="10.88" y2="21.94"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Title & Version Badge -->
+            <div class="flex flex-col items-center gap-1.5">
+                <h1 class="text-3xl font-extrabold tracking-tight text-white">ClariCam</h1>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC928]/15 border border-[#FFC928]/45 text-[#FFC928] text-[11px] font-bold tracking-wide">
+                    <span class="w-2 h-2 rounded-full bg-[#FFC928] animate-pulse"></span>
+                    v1.0 Alpha
+                </span>
+            </div>
+
+            <!-- App Description -->
+            <p class="mt-4 text-sm text-zinc-200 leading-relaxed max-w-xs">
+                Aplikasi ini dibuat untuk kalian yang gak ada fitur foto live nya
+            </p>
+
+            <!-- Creator Credit Card -->
+            <div class="mt-3.5 w-full rounded-2xl bg-white/[0.04] border border-white/10 px-4 py-3 text-center">
+                <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#FFC928] mb-0.5">Creator</p>
+                <p class="text-xs sm:text-[13px] text-zinc-100 font-medium leading-snug">
+                    Dibuat oleh <span class="text-[#FFC928] font-bold">Arkhan</span> — seorang coding yang bisa buat apapun
+                </p>
+            </div>
+
+            <!-- Badges: Free & Legal + 0.6x Note -->
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Sepenuhnya Gratis &amp; Legal
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/15 text-zinc-300 text-[11px] font-medium">
+                    0.6x hanya untuk HP yang mendukung
+                </span>
+            </div>
+
+            <!-- Prominent Enter Camera Button -->
+            <button
+                id="btn-start-camera"
+                type="button"
+                onclick="window.enterClariCam && window.enterClariCam()"
+                class="relative z-10 cursor-pointer pointer-events-auto mt-6 w-full py-3.5 rounded-full bg-[#FFC928]/15 hover:bg-[#FFC928]/25 border-2 border-[#FFC928] text-[#FFC928] font-bold text-sm tracking-wide shadow-[0_0_24px_rgba(255,201,40,0.3)] active:scale-95 transition flex items-center justify-center gap-2"
+            >
+                <span>Masuk Kamera</span>
+                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 2. CAMERA VIEWFINDER & HUD                                   -->
+    <!-- ============================================================ -->
+    <main class="relative w-full h-full bg-[#0A0A0C] overflow-hidden">
+
+        <!-- Real Camera Video Stream -->
+        <video
+            id="camera-video"
+            autoplay
+            playsinline
+            muted
+            class="hidden absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-out origin-center"
+        ></video>
+
+        <!-- Simulated Viewfinder Fallback (when camera unavailable/denied) -->
+        <div id="sim-viewfinder" class="sim-bg absolute inset-0 w-full h-full flex flex-col items-center justify-center transition-transform duration-300 ease-out origin-center">
+            <div class="pointer-events-none relative flex flex-col items-center justify-center text-center px-6">
+                <div class="w-36 h-36 rounded-full border border-[#FFC928]/30 flex items-center justify-center mb-4 relative">
+                    <div class="w-24 h-24 rounded-full border border-dashed border-[#FFC928]/45 animate-spin" style="animation-duration: 18s;"></div>
+                    <span class="absolute w-3 h-3 rounded-full bg-[#FFC928]/80 shadow-[0_0_16px_rgba(255,201,40,0.8)]"></span>
+                </div>
+                <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#FFC928]/90">ClariCam Live Preview</p>
+                <p class="text-[11px] text-zinc-400 mt-1">Mode Simulasi Aktif</p>
+            </div>
+        </div>
+
+        <!-- Subtle Grid Lines (Rule of Thirds) -->
+        <div class="pointer-events-none absolute inset-0 z-10 opacity-20">
+            <div class="w-full h-full grid grid-cols-3 grid-rows-3">
+                <div class="border-r border-b border-white/40"></div>
+                <div class="border-r border-b border-white/40"></div>
+                <div class="border-b border-white/40"></div>
+                <div class="border-r border-b border-white/40"></div>
+                <div class="border-r border-b border-white/40"></div>
+                <div class="border-b border-white/40"></div>
+                <div class="border-r border-white/40"></div>
+                <div class="border-r border-white/40"></div>
+                <div></div>
+            </div>
+        </div>
+
+        <!-- Soft Bokeh / Vignette Overlay for Potret & Potret Malam -->
+        <div
+            id="portrait-bokeh-overlay"
+            class="pointer-events-none hidden absolute inset-0 z-10 transition-opacity duration-300"
+            style="background: radial-gradient(circle at center, transparent 34%, rgba(10, 10, 12, 0.45) 68%, rgba(10, 10, 12, 0.85) 100%); backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px); mask-image: radial-gradient(circle at center, transparent 38%, black 80%); -webkit-mask-image: radial-gradient(circle at center, transparent 38%, black 80%);"
+        ></div>
+
+        <!-- Aspect Ratio Overlay Masks (Top & Bottom) -->
+        <div id="mask-top" class="pointer-events-none absolute top-0 left-0 right-0 bg-black/95 z-10 transition-all duration-300" style="height: 0%;"></div>
+        <div id="mask-bottom" class="pointer-events-none absolute bottom-0 left-0 right-0 bg-black/95 z-10 transition-all duration-300" style="height: 0%;"></div>
+
+        <!-- Subtle Capture Flash Overlay -->
+        <div id="flash-overlay" class="pointer-events-none absolute inset-0 z-40 bg-white opacity-0"></div>
+
+        <!-- 2-Second Countdown Ring Overlay (Potret Malam) -->
+        <div id="night-countdown-overlay" class="pointer-events-none hidden absolute inset-0 z-30 flex items-center justify-center bg-black/25">
+            <div class="relative w-28 h-28 rounded-full flex items-center justify-center bg-black/65 backdrop-blur-md border-2 border-[#FFC928]/40 shadow-[0_0_32px_rgba(255,201,40,0.35)]">
+                <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,201,40,0.18)" stroke-width="5"/>
+                    <circle id="night-countdown-ring" cx="50" cy="50" r="45" fill="none" stroke="#FFC928" stroke-width="5" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="0" class="transition-all duration-1000 ease-linear"/>
+                </svg>
+                <div class="flex flex-col items-center">
+                    <span id="night-countdown-number" class="text-2xl font-extrabold text-[#FFC928]">2s</span>
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-zinc-200">Malam</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOP HUD BAR -->
+        <header class="absolute top-0 left-0 right-0 z-20 px-3 pt-4 pb-3 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+            <!-- Resolution & FPS Pill -->
+            <div class="glass-pill px-3 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] font-bold tracking-wide shrink-0">
+                <span class="text-white">2K</span>
+                <span class="text-zinc-400 text-[9px]">RES</span>
+                <span class="text-zinc-500">·</span>
+                <span class="text-[#FFC928]">30</span>
+                <span class="text-zinc-400 text-[9px]">FPS</span>
+            </div>
+
+            <!-- Right Toggle Pills: LUT, LOG, HDR+, Ratio, Info -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <button id="toggle-lut" type="button" class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold bg-[#FFC928] text-black transition shrink-0">LUT</button>
+                <button id="toggle-log" type="button" class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold glass-pill text-zinc-200 hover:text-white transition shrink-0">LOG</button>
+                <button id="toggle-hdr" type="button" class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold glass-pill text-zinc-200 hover:text-white transition shrink-0">HDR+</button>
+                <button id="btn-cycle-ratio" type="button" class="px-2.5 py-1.5 rounded-full text-[10px] font-bold glass-pill text-[#FFC928] border-[#FFC928]/35 transition shrink-0" title="Ganti Rasio">4:3</button>
+                <button id="btn-open-about" type="button" class="w-8 h-8 rounded-full glass-pill flex items-center justify-center text-[#FFC928] hover:bg-white/10 transition shrink-0" title="Tentang ClariCam">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="16" x2="12" y2="12"/>
+                        <circle cx="12" cy="8" r="0.5" fill="currentColor"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Viewfinder Indicators -->
+        <div class="pointer-events-none absolute top-16 left-3 right-3 z-20 flex items-center justify-between gap-2">
+            <!-- Mode / Aperture Pill -->
+            <div id="mode-indicator-pill" class="glass-pill px-3 py-1 rounded-full flex items-center gap-1.5 border-[#FFC928]/45">
+                <span id="mode-indicator-dot" class="w-2 h-2 rounded-full bg-[#FFC928] animate-ping"></span>
+                <span id="mode-indicator-text" class="text-[11px] font-bold text-[#FFC928] tracking-wide">LIVE</span>
+            </div>
+
+            <!-- Active Filter Badge -->
+            <div id="filter-badge" class="glass-pill px-2.5 py-1 rounded-full text-[10px] font-bold text-zinc-200 tracking-wide">
+                LIVE · LUT
+            </div>
+        </div>
+
+        <!-- Retry Camera Banner (shown if camera access fails/denied) -->
+        <div id="retry-banner" class="hidden absolute top-28 left-1/2 -translate-x-1/2 z-20 glass-pill px-3.5 py-1.5 rounded-full flex items-center gap-2 border border-amber-400/35">
+            <span class="text-[11px] text-zinc-200 whitespace-nowrap">Kamera simulasi aktif</span>
+            <button id="btn-retry-cam" type="button" class="text-[11px] font-bold text-[#FFC928] underline underline-offset-2 whitespace-nowrap">Coba lagi</button>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-52 z-50 px-4 py-2 rounded-full bg-black/85 backdrop-blur-md border border-[#FFC928]/45 text-xs font-semibold text-white shadow-lg opacity-0 transition-opacity duration-300 text-center max-w-[90vw]">
+            Notifikasi
+        </div>
+
+        <!-- BOTTOM CONTROLS & SHUTTER BAR -->
+        <footer class="absolute bottom-0 left-0 right-0 z-20 px-4 pt-6 pb-6 bg-gradient-to-t from-black/95 via-black/65 to-transparent flex flex-col items-center gap-3">
+            <!-- Zoom Controls: 0.6x, 1x, 2x -->
+            <div class="glass-pill px-1.5 py-1 rounded-full flex items-center gap-1 text-[11px] font-bold">
+                <button type="button" data-zoom="0.6" class="zoom-btn w-11 py-1 rounded-full text-zinc-300 hover:text-white transition">0.6x</button>
+                <button type="button" data-zoom="1" class="zoom-btn w-10 py-1 rounded-full bg-[#FFC928] text-black transition">1x</button>
+                <button type="button" data-zoom="2" class="zoom-btn w-10 py-1 rounded-full text-zinc-300 hover:text-white transition">2x</button>
+            </div>
+
+            <!-- 4-Mode Selector Strip: Foto, Foto Live, Potret, Potret Malam -->
+            <div class="w-full max-w-sm overflow-x-auto no-scrollbar flex justify-center">
+                <div class="glass-pill px-1.5 py-1 rounded-full flex items-center gap-1 text-[11px] font-bold whitespace-nowrap">
+                    <button type="button" data-mode="foto" class="mode-btn px-3 py-1.5 rounded-full text-zinc-300 hover:text-white transition">Foto</button>
+                    <button type="button" data-mode="live" class="mode-btn px-3 py-1.5 rounded-full bg-[#FFC928] text-black transition">Foto Live</button>
+                    <button type="button" data-mode="potret" class="mode-btn px-3 py-1.5 rounded-full text-zinc-300 hover:text-white transition">Potret</button>
+                    <button type="button" data-mode="potret-malam" class="mode-btn px-3 py-1.5 rounded-full text-zinc-300 hover:text-white transition">Potret Malam</button>
+                </div>
+            </div>
+
+            <!-- Main Action Row: Gallery | Shutter | Switch Camera -->
+            <div class="w-full max-w-xs flex items-center justify-between px-2 pt-0.5">
+                <!-- Gallery Thumbnail Button -->
+                <button id="btn-open-gallery" type="button" class="relative w-12 h-12 rounded-2xl glass-pill overflow-hidden flex items-center justify-center border border-white/25 active:scale-90 transition" title="Buka Galeri">
+                    <img id="gallery-thumb" src="" alt="Thumbnail Galeri" class="hidden w-full h-full object-cover">
+                    <svg id="gallery-icon" class="w-5 h-5 text-zinc-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 21"/>
+                    </svg>
+                    <span id="gallery-count" class="hidden absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#FFC928] text-black text-[9px] font-extrabold flex items-center justify-center">0</span>
+                </button>
+
+                <!-- Large Circular Shutter Button -->
+                <button id="btn-shutter" type="button" class="relative live-pulse w-20 h-20 rounded-full border-[3.5px] border-[#FFC928] p-1.5 flex items-center justify-center shadow-[0_0_24px_rgba(255,201,40,0.35)] active:scale-90 transition" title="Ambil Foto">
+                    <div id="shutter-inner" class="w-full h-full rounded-full bg-white transition-all duration-150"></div>
+                </button>
+
+                <!-- Switch Camera Button -->
+                <button id="btn-switch-cam" type="button" class="w-12 h-12 rounded-full glass-pill flex items-center justify-center text-white border border-white/25 active:rotate-180 active:scale-90 transition duration-300" title="Ganti Kamera Depan/Belakang">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- 3. BUILT-IN GALERI MODAL                                     -->
+    <!-- ============================================================ -->
+    <div id="gallery-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-lg max-h-[86vh] rounded-[28px] border border-[#FFC928]/30 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-extrabold tracking-wide text-white">GALERI</h2>
+                    <p class="text-[11px] text-zinc-400">Hasil jepretan ClariCam kamu</p>
+                </div>
+                <button id="btn-close-gallery" type="button" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-zinc-200 hover:text-white transition" title="Tutup">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Content -->
+            <div class="p-4 overflow-y-auto flex-1">
+                <div id="gallery-empty" class="py-12 flex flex-col items-center justify-center text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center mb-3 text-zinc-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <rect x="3" y="3" width="18" height="18" rx="3"/>
+                            <circle cx="8.5" cy="8.5" r="1.5"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-5-5L5 21"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-semibold text-zinc-200">Belum ada foto</p>
+                    <p class="text-xs text-zinc-400 mt-1">Tekan tombol shutter untuk mulai memotret.</p>
+                </div>
+                <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 4. TENTANG MODAL                                             -->
+    <!-- ============================================================ -->
+    <div id="about-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-md rounded-[30px] border border-[#FFC928]/40 p-6 flex flex-col items-center text-center">
+            <!-- Modal Header -->
+            <div class="w-full flex items-center justify-between mb-5">
+                <button id="btn-close-about" type="button" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white hover:bg-white/10 transition" title="Kembali">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <span class="text-xs font-extrabold tracking-[0.22em] text-white">TENTANG</span>
+                <span class="px-2.5 py-1 rounded-full bg-[#FFC928]/15 border border-[#FFC928]/45 text-[#FFC928] text-[11px] font-bold">v1.0</span>
+            </div>
+
+            <!-- App Logo -->
+            <div class="w-20 h-20 rounded-[24px] bg-gradient-to-br from-[#2a2210] to-[#111115] border border-[#FFC928]/50 flex items-center justify-center shadow-[0_0_28px_rgba(255,201,40,0.28)] mb-3">
+                <svg class="w-10 h-10 text-[#FFC928]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="14.31" y1="8" x2="20.05" y2="17.94"/>
+                    <line x1="9.69" y1="8" x2="21.17" y2="8"/>
+                    <line x1="7.38" y1="12" x2="13.12" y2="2.06"/>
+                    <line x1="9.69" y1="16" x2="3.95" y2="6.06"/>
+                    <line x1="14.31" y1="16" x2="2.83" y2="16"/>
+                    <line x1="16.62" y1="12" x2="10.88" y2="21.94"/>
+                </svg>
+            </div>
+
+            <h2 class="text-2xl font-extrabold text-white tracking-tight">ClariCam</h2>
+            <span class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFC928]/15 border border-[#FFC928]/40 text-[#FFC928] text-[11px] font-bold">
+                <span class="w-2 h-2 rounded-full bg-[#FFC928]"></span>
+                Versi 1.0 Alpha
+            </span>
+            <p class="mt-2.5 text-xs text-zinc-300 font-medium">Computational Camera · Liquid Glass Engine</p>
+
+            <!-- Feature Chips -->
+            <div class="mt-4 flex flex-wrap justify-center gap-1.5">
+                <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-semibold text-zinc-200">Foto Live</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-semibold text-zinc-200">Potret Bokeh</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-semibold text-zinc-200">Potret Malam</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-semibold text-zinc-200">XPAN 65:24</span>
+                <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-semibold text-zinc-200">LUT · LOG · HDR+</span>
+            </div>
+
+            <!-- Creator Credit -->
+            <div class="mt-5 w-full rounded-2xl bg-gradient-to-r from-[#FFC928]/15 to-amber-500/10 border border-[#FFC928]/35 p-3.5 text-left flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-[#FFC928] text-black font-extrabold text-sm flex items-center justify-center shrink-0">
+                    AK
+                </div>
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFC928]">Creator</p>
+                    <p class="text-xs font-bold text-white leading-snug">Arkhan</p>
+                    <p class="text-[11px] text-zinc-300 leading-tight">Seorang coding yang bisa buat apapun</p>
+                </div>
+            </div>
+
+            <!-- Legal & Hardware Notes -->
+            <div class="mt-3 w-full rounded-2xl bg-white/[0.04] border border-white/10 p-3 flex flex-col gap-1 text-[11px] text-zinc-300">
+                <p class="text-emerald-300 font-semibold">Sepenuhnya Gratis &amp; Legal</p>
+                <p class="text-zinc-400">0.6x hanya untuk HP yang mendukung</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- JAVASCRIPT LOGIC                                             -->
+    <!-- ============================================================ -->
+    <script>
+        // Application State
+        const state = {
+            facingMode: 'environment',
+            useRealCamera: false,
+            supportsUltraWide: false,
+            mode: 'live', // 'foto' | 'live' | 'potret' | 'potret-malam'
+            isCapturing: false,
+            lut: true,
+            log: false,
+            hdr: false,
+            zoom: 1,
+            ratio: '4:3', // '4:3' | '16:9' | 'xpan'
+            photos: []
+        };
+
+        const ratioOrder = ['4:3', '16:9', 'xpan'];
+        const ratioLabels = { '4:3': '4:3', '16:9': '16:9', 'xpan': 'XPAN 65:24' };
+
+        // DOM References
+        const splashScreen = document.getElementById('splash-screen');
+        const btnStartCamera = document.getElementById('btn-start-camera');
+        const videoEl = document.getElementById('camera-video');
+        const simEl = document.getElementById('sim-viewfinder');
+        const retryBanner = document.getElementById('retry-banner');
+        const btnRetryCam = document.getElementById('btn-retry-cam');
+        const maskTop = document.getElementById('mask-top');
+        const maskBottom = document.getElementById('mask-bottom');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const portraitBokehOverlay = document.getElementById('portrait-bokeh-overlay');
+        const nightCountdownOverlay = document.getElementById('night-countdown-overlay');
+        const nightCountdownNumber = document.getElementById('night-countdown-number');
+        const nightCountdownRing = document.getElementById('night-countdown-ring');
+
+        const toggleLut = document.getElementById('toggle-lut');
+        const toggleLog = document.getElementById('toggle-log');
+        const toggleHdr = document.getElementById('toggle-hdr');
+        const btnCycleRatio = document.getElementById('btn-cycle-ratio');
+        const modeIndicatorDot = document.getElementById('mode-indicator-dot');
+        const modeIndicatorText = document.getElementById('mode-indicator-text');
+        const filterBadge = document.getElementById('filter-badge');
+
+        const btnShutter = document.getElementById('btn-shutter');
+        const shutterInner = document.getElementById('shutter-inner');
+        const btnSwitchCam = document.getElementById('btn-switch-cam');
+        const captureCanvas = document.getElementById('capture-canvas');
+        const toastEl = document.getElementById('toast');
+
+        const galleryModal = document.getElementById('gallery-modal');
+        const btnOpenGallery = document.getElementById('btn-open-gallery');
+        const btnCloseGallery = document.getElementById('btn-close-gallery');
+        const galleryEmpty = document.getElementById('gallery-empty');
+        const galleryGrid = document.getElementById('gallery-grid');
+        const galleryThumb = document.getElementById('gallery-thumb');
+        const galleryIcon = document.getElementById('gallery-icon');
+        const galleryCount = document.getElementById('gallery-count');
+
+        const aboutModal = document.getElementById('about-modal');
+        const btnOpenAbout = document.getElementById('btn-open-about');
+        const btnCloseAbout = document.getElementById('btn-close-about');
+
+        // Toast Helper
+        let toastTimer = null;
+        function showToast(message) {
+            if (!toastEl) return;
+            toastEl.textContent = message;
+            toastEl.classList.remove('opacity-0');
+            toastEl.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove('opacity-100');
+                toastEl.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Camera Access & Hardware Capability Detection
+        let currentStream = null;
+        async function startCamera() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    state.useRealCamera = false;
+                    state.supportsUltraWide = false;
+                    if (retryBanner) retryBanner.classList.remove('hidden');
+                    showToast('Kamera tidak tersedia — Mode Simulasi aktif');
+                    return;
+                }
+                if (currentStream) {
+                    currentStream.getTracks().forEach(t => t.stop());
+                }
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: state.facingMode },
+                    audio: false
+                });
+                currentStream = stream;
+                videoEl.srcObject = stream;
+                videoEl.classList.remove('hidden');
+                simEl.classList.add('hidden');
+                if (retryBanner) retryBanner.classList.add('hidden');
+                state.useRealCamera = true;
+
+                // Detect hardware ultra-wide lens (zoom < 1)
+                try {
+                    const track = stream.getVideoTracks()[0];
+                    if (track && typeof track.getCapabilities === 'function') {
+                        const caps = track.getCapabilities();
+                        state.supportsUltraWide = Boolean(caps.zoom && caps.zoom.min < 1);
+                    } else {
+                        state.supportsUltraWide = false;
+                    }
+                } catch (_) {
+                    state.supportsUltraWide = false;
+                }
+
+                showToast('Kamera aktif');
+            } catch (err) {
+                if (videoEl) videoEl.classList.add('hidden');
+                if (simEl) simEl.classList.remove('hidden');
+                if (retryBanner) retryBanner.classList.remove('hidden');
+                state.useRealCamera = false;
+                state.supportsUltraWide = false;
+                showToast('Izin kamera ditolak — Mode Simulasi aktif');
+            }
+        }
+
+        // Dismiss Splash Screen & Enter Camera (wired globally + event listener)
+        window.enterClariCam = function () {
+            if (splashScreen) {
+                splashScreen.style.opacity = '0';
+                splashScreen.style.pointerEvents = 'none';
+                splashScreen.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                    splashScreen.classList.add('hidden');
+                }, 400);
+            }
+            try {
+                startCamera();
+            } catch (err) {
+                showToast('Mode Simulasi aktif');
+            }
+        };
+
+        if (btnStartCamera) {
+            btnStartCamera.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.enterClariCam();
+            });
+        }
+
+        if (btnRetryCam) {
+            btnRetryCam.addEventListener('click', () => startCamera());
+        }
+
+        // Update Viewfinder Filters, Mode Overlays, and HUD Pills
+        function updateViewfinder() {
+            const filters = [];
+            const badges = [];
+
+            if (state.mode === 'potret') {
+                filters.push('contrast(1.06) saturate(1.14) sepia(0.10) brightness(1.03)');
+                badges.push('POTRET');
+                modeIndicatorText.textContent = 'f/1.8 Bokeh';
+                modeIndicatorDot.classList.remove('animate-ping');
+            } else if (state.mode === 'potret-malam') {
+                filters.push('brightness(1.28) contrast(1.12) saturate(1.10)');
+                badges.push('POTRET MALAM');
+                modeIndicatorText.textContent = 'f/1.4 Malam';
+                modeIndicatorDot.classList.add('animate-ping');
+            } else if (state.mode === 'live') {
+                badges.push('LIVE');
+                modeIndicatorText.textContent = 'LIVE';
+                modeIndicatorDot.classList.add('animate-ping');
+            } else {
+                badges.push('FOTO');
+                modeIndicatorText.textContent = 'FOTO';
+                modeIndicatorDot.classList.remove('animate-ping');
+            }
+
+            if (state.lut) {
+                filters.push('contrast(1.12) saturate(1.22) sepia(0.08)');
+                badges.push('LUT');
+            }
+            if (state.log) {
+                filters.push('contrast(0.84) saturate(0.72) brightness(1.06)');
+                badges.push('LOG');
+            }
+            if (state.hdr) {
+                filters.push('contrast(1.18) brightness(1.05)');
+                badges.push('HDR+');
+            }
+
+            const filterStr = filters.join(' ') || 'none';
+            const transformStr = `scale(${state.zoom})`;
+            videoEl.style.filter = filterStr;
+            videoEl.style.transform = transformStr;
+            simEl.style.filter = filterStr;
+            simEl.style.transform = transformStr;
+
+            // Portrait Bokeh Overlay
+            const isPortrait = state.mode === 'potret' || state.mode === 'potret-malam';
+            portraitBokehOverlay.classList.toggle('hidden', !isPortrait);
+
+            // Pulsing Gold Ring on Shutter for Foto Live Mode
+            btnShutter.classList.toggle('live-pulse', state.mode === 'live');
+            shutterInner.classList.toggle('bg-[#FFC928]/90', state.mode === 'potret-malam');
+            shutterInner.classList.toggle('bg-white', state.mode !== 'potret-malam');
+
+            // Filter Badge Text
+            filterBadge.textContent = badges.join(' · ');
+        }
+
+        // Aspect Ratio Masks (4:3, 16:9, XPAN 65:24)
+        function applyAspectRatio(ratio) {
+            state.ratio = ratio;
+            btnCycleRatio.textContent = ratioLabels[ratio];
+            if (ratio === '4:3') {
+                maskTop.style.height = '0%';
+                maskBottom.style.height = '0%';
+            } else if (ratio === '16:9') {
+                maskTop.style.height = '10%';
+                maskBottom.style.height = '10%';
+            } else {
+                // XPAN 65:24 wide cinematic mask
+                maskTop.style.height = '22%';
+                maskBottom.style.height = '22%';
+            }
+            showToast(`Rasio ${ratioLabels[ratio]}`);
+        }
+
+        btnCycleRatio.addEventListener('click', () => {
+            const nextIdx = (ratioOrder.indexOf(state.ratio) + 1) % ratioOrder.length;
+            applyAspectRatio(ratioOrder[nextIdx]);
+        });
+
+        // Filter Toggle Pill Helper
+        function setToggleStyle(el, active) {
+            el.classList.toggle('bg-[#FFC928]', active);
+            el.classList.toggle('text-black', active);
+            el.classList.toggle('glass-pill', !active);
+            el.classList.toggle('text-zinc-200', !active);
+        }
+
+        toggleLut.addEventListener('click', () => {
+            state.lut = !state.lut;
+            setToggleStyle(toggleLut, state.lut);
+            updateViewfinder();
+            showToast(state.lut ? 'LUT aktif' : 'LUT nonaktif');
+        });
+        toggleLog.addEventListener('click', () => {
+            state.log = !state.log;
+            setToggleStyle(toggleLog, state.log);
+            updateViewfinder();
+            showToast(state.log ? 'LOG aktif' : 'LOG nonaktif');
+        });
+        toggleHdr.addEventListener('click', () => {
+            state.hdr = !state.hdr;
+            setToggleStyle(toggleHdr, state.hdr);
+            updateViewfinder();
+            showToast(state.hdr ? 'HDR+ aktif' : 'HDR+ nonaktif');
+        });
+
+        // Zoom Controls (0.6x, 1x, 2x) with hardware check
+        document.querySelectorAll('.zoom-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const z = parseFloat(btn.dataset.zoom);
+                if (z === 0.6 && !state.supportsUltraWide) {
+                    showToast('0.6x hanya untuk HP yang mendukung lensa ultra-wide');
+                }
+                state.zoom = z;
+                document.querySelectorAll('.zoom-btn').forEach(b => {
+                    const active = parseFloat(b.dataset.zoom) === z;
+                    b.classList.toggle('bg-[#FFC928]', active);
+                    b.classList.toggle('text-black', active);
+                    b.classList.toggle('text-zinc-300', !active);
+                });
+                updateViewfinder();
+            });
+        });
+
+        // 4-Mode Selector Strip Handlers
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (state.isCapturing) return;
+                state.mode = btn.dataset.mode;
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    const active = b.dataset.mode === state.mode;
+                    b.classList.toggle('bg-[#FFC928]', active);
+                    b.classList.toggle('text-black', active);
+                    b.classList.toggle('text-zinc-300', !active);
+                });
+                updateViewfinder();
+                const toastNames = {
+                    'foto': 'Mode Foto',
+                    'live': 'Mode Foto Live',
+                    'potret': 'Mode Potret (Bokeh)',
+                    'potret-malam': 'Mode Potret Malam (2s)'
+                };
+                showToast(toastNames[state.mode]);
+            });
+        });
+
+        // Switch Camera (Front / Back)
+        btnSwitchCam.addEventListener('click', () => {
+            state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+            if (state.useRealCamera) {
+                startCamera();
+            } else {
+                showToast(state.facingMode === 'user' ? 'Kamera Depan (Simulasi)' : 'Kamera Belakang (Simulasi)');
+            }
+        });
+
+        // Capture Snapshot to Canvas & Save to Gallery
+        function capturePhoto() {
+            const w = 720;
+            const h = 960;
+            captureCanvas.width = w;
+            captureCanvas.height = h;
+            const ctx = captureCanvas.getContext('2d');
+
+            if (state.useRealCamera && videoEl.readyState >= 2) {
+                ctx.save();
+                ctx.translate(w / 2, h / 2);
+                ctx.scale(state.zoom, state.zoom);
+                ctx.drawImage(videoEl, -w / 2, -h / 2, w, h);
+                ctx.restore();
+            } else {
+                // Styled Simulated Snapshot
+                const grad = ctx.createLinearGradient(0, 0, w, h);
+                grad.addColorStop(0, '#0A0A0C');
+                grad.addColorStop(0.5, state.mode === 'potret-malam' ? '#1c1836' : '#2b200d');
+                grad.addColorStop(1, '#0A0A0C');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.strokeStyle = 'rgba(255, 201, 40, 0.35)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(w / 2, h / 2 - 20, 120, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFC928';
+                ctx.font = 'bold 44px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('ClariCam', w / 2, h / 2 - 8);
+
+                ctx.fillStyle = '#e4e4e7';
+                ctx.font = '24px Inter, sans-serif';
+                const labelMap = {
+                    'foto': 'Foto Capture',
+                    'live': 'Foto Live Capture',
+                    'potret': 'Potret Bokeh f/1.8',
+                    'potret-malam': 'Potret Malam 2s'
+                };
+                ctx.fillText(labelMap[state.mode], w / 2, h / 2 + 34);
+            }
+
+            // Soft Bokeh Vignette for Potret / Potret Malam
+            if (state.mode === 'potret' || state.mode === 'potret-malam') {
+                const vig = ctx.createRadialGradient(w / 2, h / 2, 160, w / 2, h / 2, 560);
+                vig.addColorStop(0, 'rgba(0,0,0,0)');
+                vig.addColorStop(1, state.mode === 'potret-malam' ? 'rgba(10,10,20,0.55)' : 'rgba(10,10,12,0.42)');
+                ctx.fillStyle = vig;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // Apply Ratio Mask onto Exported Image
+            if (state.ratio === '16:9') {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, w, h * 0.1);
+                ctx.fillRect(0, h * 0.9, w, h * 0.1);
+            } else if (state.ratio === 'xpan') {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, w, h * 0.22);
+                ctx.fillRect(0, h * 0.78, w, h * 0.22);
+            }
+
+            const modeBadgeMap = {
+                'foto': 'FOTO',
+                'live': 'LIVE',
+                'potret': 'POTRET',
+                'potret-malam': 'POTRET MALAM'
+            };
+
+            const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.92);
+            state.photos.unshift({
+                id: Date.now(),
+                url: dataUrl,
+                modeLabel: modeBadgeMap[state.mode],
+                ratio: ratioLabels[state.ratio]
+            });
+            renderGallery();
+        }
+
+        // Render Built-In Galeri Grid
+        function renderGallery() {
+            if (state.photos.length === 0) {
+                galleryEmpty.classList.remove('hidden');
+                galleryThumb.classList.add('hidden');
+                galleryIcon.classList.remove('hidden');
+                galleryCount.classList.add('hidden');
+                return;
+            }
+            galleryEmpty.classList.add('hidden');
+            galleryThumb.src = state.photos[0].url;
+            galleryThumb.classList.remove('hidden');
+            galleryIcon.classList.add('hidden');
+            galleryCount.textContent = state.photos.length;
+            galleryCount.classList.remove('hidden');
+
+            galleryGrid.innerHTML = '';
+            state.photos.forEach((photo, idx) => {
+                const badgeClass = photo.modeLabel === 'POTRET MALAM'
+                    ? 'bg-indigo-500/90 text-white'
+                    : photo.modeLabel === 'POTRET'
+                        ? 'bg-amber-400 text-black'
+                        : photo.modeLabel === 'LIVE'
+                            ? 'bg-[#FFC928] text-black'
+                            : 'bg-zinc-900/85 text-white border border-white/25';
+
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl overflow-hidden bg-white/[0.04] border border-white/10 flex flex-col';
+                card.innerHTML = `
+                    <div class="relative aspect-[3/4] bg-black overflow-hidden">
+                        <img src="${photo.url}" alt="ClariCam Foto ${idx + 1}" class="w-full h-full object-cover">
+                        <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-extrabold ${badgeClass}">${photo.modeLabel}</span>
+                    </div>
+                    <div class="p-2 flex items-center justify-between gap-2">
+                        <span class="text-[10px] text-zinc-400 font-medium">${photo.ratio}</span>
+                        <a href="${photo.url}" download="ClariCam-${photo.id}.jpg" class="px-2.5 py-1 rounded-full bg-[#FFC928]/20 border border-[#FFC928]/45 text-[#FFC928] text-[10px] font-bold hover:bg-[#FFC928]/30 transition">
+                            Download
+                        </a>
+                    </div>
+                `;
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        // Shutter Button Handler
+        btnShutter.addEventListener('click', () => {
+            if (state.isCapturing) return;
+
+            if (state.mode === 'potret-malam') {
+                state.isCapturing = true;
+                nightCountdownOverlay.classList.remove('hidden');
+                nightCountdownNumber.textContent = '2s';
+                nightCountdownRing.style.strokeDashoffset = '0';
+                shutterInner.classList.add('scale-75');
+
+                requestAnimationFrame(() => {
+                    nightCountdownRing.style.strokeDashoffset = '141';
+                });
+                setTimeout(() => {
+                    nightCountdownNumber.textContent = '1s';
+                    nightCountdownRing.style.strokeDashoffset = '283';
+                }, 1000);
+                setTimeout(() => {
+                    nightCountdownOverlay.classList.add('hidden');
+                    flashOverlay.classList.remove('shutter-flash');
+                    void flashOverlay.offsetWidth;
+                    flashOverlay.classList.add('shutter-flash');
+                    capturePhoto();
+                    shutterInner.classList.remove('scale-75');
+                    state.isCapturing = false;
+                    showToast('Potret Malam tersimpan di Galeri');
+                }, 2000);
+                return;
+            }
+
+            // Flash Pop
+            flashOverlay.classList.remove('shutter-flash');
+            void flashOverlay.offsetWidth;
+            flashOverlay.classList.add('shutter-flash');
+
+            if (state.mode === 'live') {
+                state.isCapturing = true;
+                shutterInner.classList.add('scale-75', 'bg-[#FFC928]');
+                setTimeout(() => {
+                    capturePhoto();
+                    shutterInner.classList.remove('scale-75', 'bg-[#FFC928]');
+                    state.isCapturing = false;
+                    showToast('Foto Live tersimpan di Galeri');
+                }, 460);
+            } else if (state.mode === 'potret') {
+                capturePhoto();
+                showToast('Foto Potret tersimpan di Galeri');
+            } else {
+                capturePhoto();
+                showToast('Foto tersimpan di Galeri');
+            }
+        });
+
+        // Modal Open / Close Handlers
+        btnOpenGallery.addEventListener('click', () => galleryModal.classList.remove('hidden'));
+        btnCloseGallery.addEventListener('click', () => galleryModal.classList.add('hidden'));
+        galleryModal.addEventListener('click', (e) => {
+            if (e.target === galleryModal) galleryModal.classList.add('hidden');
+        });
+
+        btnOpenAbout.addEventListener('click', () => aboutModal.classList.remove('hidden'));
+        btnCloseAbout.addEventListener('click', () => aboutModal.classList.add('hidden'));
+        aboutModal.addEventListener('click', (e) => {
+            if (e.target === aboutModal) aboutModal.classList.add('hidden');
+        });
+
+        // Initial Setup
+        updateViewfinder();
+    </script>
 </body>
 </html>
+```
